@@ -1,0 +1,282 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+ body{margin:0;font-family:Arial,sans-serif;overflow:hidden}
+ #view{position:relative;height:540px;background:#000}
+ canvas{display:block}
+ #hud{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.6}
+ #next{font-size:18px;font-weight:bold;color:#ffd54a}
+ #bar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2;white-space:nowrap}
+ button{border:0;border-radius:6px;padding:8px 14px;cursor:pointer;background:#fff;font-weight:bold}
+ #cab{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}
+ #cab svg{width:100%;height:100%;display:block}
+ #photo{position:absolute;top:10px;right:10px;width:240px;border:3px solid #fff;border-radius:8px;display:none}
+</style>
+<div id="view">
+ <div id="cab"><svg viewBox="0 0 1000 540" preserveAspectRatio="none">
+  <path fill="#17191c" d="M0 0H1000V540H0Z M30 22 Q500 4 970 22 L952 440 Q500 418 48 440Z" fill-rule="evenodd"/>
+  <path fill="#24272c" d="M48 440 Q500 418 952 440 L1000 540H0Z"/>
+  <path stroke="#17191c" stroke-width="9" d="M642 14 L636 430"/>
+  <g fill="none" stroke="#0b0c0d" stroke-width="20"><ellipse cx="760" cy="540" rx="120" ry="100"/><path d="M650 520H870 M760 520V450"/></g>
+  <ellipse cx="620" cy="482" rx="34" ry="26" fill="#0d1f26" stroke="#666" stroke-width="3"/>
+ </svg></div>
+ <img id="photo" alt="">
+ <div id="hud"><div id="bus"></div><div id="next"></div><div id="info"></div></div>
+ <div id="bar"><button id="play">Pause</button><button id="speed">Speed 1x</button><button id="cam">View: Driver</button><button id="restart">Restart</button><button id="voice">Voice: Off</button></div>
+</div>
+<script>__THREE__</script>
+<script>
+const D = __DATA__;
+const S = D.scale, el = id => document.getElementById(id), view = el("view");
+const P = {}; for (const n in D.pos) P[n] = new THREE.Vector3(D.pos[n][0]*S, 0, -D.pos[n][1]*S);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(view.clientWidth, 540); view.prepend(renderer.domElement);
+const sky = D.night ? 0x0b1026 : D.rain ? 0x7d8894 : 0x9fd3f5;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(sky);
+scene.fog = new THREE.Fog(sky, 150, D.rain ? 600 : 1100);
+const camera = new THREE.PerspectiveCamera(70, view.clientWidth/540, 1, 3000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445533, D.night ? .6 : 2));
+const sun = new THREE.DirectionalLight(0xffffff, D.night ? .3 : 1.2); sun.position.set(1,2,1); scene.add(sun);
+
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = D.night ? 1 : .9;
+sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); scene.add(sun.target);
+Object.assign(sun.shadow.camera, {left:-260,right:260,top:260,bottom:-260,near:1,far:1200});
+
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd()*a.length)];
+const cache = {};
+const mat = c => cache[c] || (cache[c] = new THREE.MeshLambertMaterial({color:c}));
+function texture(w,h,draw){
+  const c = document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"),w,h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function noise(g,w,h,base,n,spread){
+  g.fillStyle=base; g.fillRect(0,0,w,h);
+  for (let i=0;i<n;i++){ const v = rnd()<.5?255:0; g.fillStyle=`rgba(${v},${v},${v},${rnd()*spread})`; g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2); }
+}
+const ground = (base,spread) => new THREE.MeshLambertMaterial({map:texture(256,256,(g,w,h)=>noise(g,w,h,base,9000,spread))});
+const asphalt = ground("#4a4b4e",.22), grass = ground("#6d7f4a",.2), paving = ground("#a39d93",.18), water = new THREE.MeshPhongMaterial({color:0x4d6f80,transparent:true,opacity:.7,shininess:120});
+const paint = mat(0xe8e6dc), yellow = mat(0xf2b705);
+
+// One facade tile = one floor, two windows wide
+function facade(wall, glassy){
+  const lit = texture(256,128,(g)=>{ g.fillStyle="#000"; g.fillRect(0,0,256,128);
+    for (const x of [22,150]) if (rnd()<.6) { g.fillStyle="#ffcf75"; g.fillRect(x,28,84,68); } });
+  const map = texture(256,128,(g)=>{
+    noise(g,256,128,wall,1800,.1);
+    for (const x of [22,150]) {
+      g.fillStyle="#e9e4da"; g.fillRect(x-5,23,94,80);
+      const gr = g.createLinearGradient(x,28,x+84,96); gr.addColorStop(0,"#8fb0c4"); gr.addColorStop(.5,"#34495a"); gr.addColorStop(1,"#1d2a35");
+      g.fillStyle=gr; g.fillRect(x,28,84,68);
+      g.fillStyle="#c9c4ba"; g.fillRect(x+40,28,4,68); if (!glassy) { g.fillRect(x,50,84,3); g.fillStyle="rgba(0,0,0,.3)"; g.fillRect(x-8,103,100,6); }
+    }
+    g.fillStyle="rgba(0,0,0,.18)"; g.fillRect(0,120,256,8);
+  });
+  return new THREE.MeshLambertMaterial({map, emissive:D.night?0xffffff:0x000000, emissiveMap:D.night?lit:null});
+}
+const facades = [facade("#c9a27e"),facade("#b8705a"),facade("#d8cdb4"),facade("#9aa7ad",true),facade("#e3dfd6"),facade("#a9b49a"),facade("#6f8797",true)];
+const shops = ["MEDICALS","TEA STALL","BAKERY","MOBILES","SUPER MART","BOOKS","TIFFINS","TAILORS"].map((name,i)=>
+  new THREE.MeshLambertMaterial({map:texture(256,128,(g)=>{
+    g.fillStyle="#6b665e"; g.fillRect(0,0,256,128);
+    g.fillStyle=["#1f6f4a","#a8322a","#c07a10","#1d4e89"][i%4]; g.fillRect(8,6,240,34);
+    g.fillStyle="#fff"; g.font="bold 24px Arial"; g.textAlign="center"; g.fillText(name,128,32,230);
+    g.fillStyle="#1c242b"; g.fillRect(20,48,216,76); g.fillStyle=D.night?"#ffd98a":"#566773"; g.fillRect(28,56,92,68); g.fillRect(136,56,92,68);
+  }), emissive:D.night?0x333333:0x000000}));
+
+// Static scenery is merged by material, so thousands of objects stay fast
+const buckets = new Map(), unit = new THREE.BoxGeometry(1,1,1).toNonIndexed();
+const leaf = new THREE.IcosahedronGeometry(1,1), pole = new THREE.CylinderGeometry(.35,.5,1,6).toNonIndexed();
+function add(geo, material, x,y,z, sx,sy,sz, ry=0, uv){
+  const g = geo.clone(); if (uv) uv(g);
+  g.scale(sx,sy,sz); g.rotateY(ry); g.translate(x,y,z);
+  if (!buckets.has(material)) buckets.set(material,[]); buckets.get(material).push(g);
+}
+const cube = (w,h,d,m,x,y,z,ry=0) => add(unit,m,x,y,z,w,h,d,ry);
+function repeatUV(w,floors){ return g => { const u = g.attributes.uv; for (let i=0;i<u.count;i++) u.setXY(i, u.getX(i)*w, u.getY(i)*floors); }; }
+function flush(){
+  buckets.forEach((list,material) => {
+    const out = new THREE.BufferGeometry();
+    for (const [name,size] of [["position",3],["normal",3],["uv",2]]) {
+      const arr = new Float32Array(list.reduce((n,g)=>n+g.attributes[name].array.length,0)); let o=0;
+      list.forEach(g => { arr.set(g.attributes[name].array,o); o+=g.attributes[name].array.length; });
+      out.setAttribute(name,new THREE.BufferAttribute(arr,size));
+    }
+    if (material===asphalt || material===grass || material===paving) {   // world-space texture
+      const p=out.attributes.position, u=out.attributes.uv;
+      for (let i=0;i<p.count;i++) u.setXY(i,p.getX(i)/45,p.getZ(i)/45);
+    }
+    const m = new THREE.Mesh(out,material); m.receiveShadow=true;
+    m.castShadow = ![asphalt,grass,paving,paint,yellow,water].includes(material); scene.add(m);
+  });
+}
+
+const glow = new THREE.MeshBasicMaterial({color:0xffe2a0});
+cube(60000,1,60000,grass,0,-1,0);
+const onRoute = new Set(); for (let i=1;i<D.path.length;i++) onRoute.add([D.path[i-1],D.path[i]].sort().join("|"));
+const segs = D.roads.map(([a,b]) => new THREE.Line3(P[a],P[b])), tmp = new THREE.Vector3();
+const clear = (p,r) => segs.every(s => s.closestPointToPoint(p,true,tmp).distanceTo(p) > r);
+
+D.roads.forEach(([a,b,flood],n) => {
+  const s = segs[n], len = s.distance(), dir = s.end.clone().sub(s.start).normalize(), side = new THREE.Vector3(dir.z,0,-dir.x);
+  const ry = Math.atan2(dir.x,dir.z), at = (t,o) => s.start.clone().addScaledVector(dir,t).addScaledVector(side,o);
+  const lay = (w,l,m,p,y,h=.2) => cube(w,h,l,m,p.x,y,p.z,ry);
+  lay(26,len,asphalt,at(len/2,0),0);
+  if (flood && D.rain) lay(26,len,water,at(len/2,0),.3,.1);
+  const route = onRoute.has([a,b].sort().join("|"));
+  for (let t=22; t<len-22; t+=14) lay(.5,7,paint,at(t,0),.12);
+  for (const k of [-1,1]) {
+    for (let t=4; t<len; t+=8) if (clear(at(t,k*16),14.5)) lay(6,8.1,paving,at(t,k*16),.4,1);
+    for (let t=22; t<len-22; t+=7) lay(.4,7.1,route?yellow:paint,at(t,k*11.8),.13);
+    for (let t=40; t<len-30; t+=64) {          // street lamps
+      const p = at(t,k*17.5); if (!clear(p,15)) continue;
+      add(pole,mat(0x55585c),p.x,10,p.z,1,20,1);
+      const q = at(t,k*15); cube(6,.5,.9,mat(0x55585c),q.x,20,q.z,ry);
+      const r = at(t,k*13); cube(2.4,.7,1.8,D.night?glow:paint,r.x,19.7,r.z,ry);
+    }
+    for (let t=24; t<len-24; t+=21) {
+      if (rnd()<.35) { const p=at(t,k*22); if (clear(p,19)) {
+        add(pole,mat(0x5a4030),p.x,5,p.z,2.4,10,2.4);
+        const green = mat(pick([0x3f6b2e,0x4f7d34,0x35602c]));
+        for (let i=0;i<4;i++) add(leaf,green,p.x+rnd()*6-3,12+rnd()*4,p.z+rnd()*6-3,4+rnd()*1.5,3.5+rnd(),4+rnd()*1.5,rnd()*3);
+      } }
+    }
+    for (let t=32; t<len-30; t+=27) {          // buildings with shops below
+      const w = 18+rnd()*7, d = 16+rnd()*8, p = at(t+rnd()*3, k*(38+rnd()*7));
+      if (!clear(p, 17+Math.max(w,d)*.65)) continue;
+      const floors = 1+Math.floor(rnd()*rnd()*8), h = floors*8;
+      add(unit,pick(shops),p.x,4.5,p.z,d,9,w,ry,repeatUV(1,1));
+      add(unit,pick(facades),p.x,9+h/2,p.z,d,h,w,ry,repeatUV(1,floors));
+      cube(d+1.4,1.4,w+1.4,mat(0x8d877d),p.x,9.7+h,p.z,ry);
+      if (rnd()<.5) cube(5,5,5,mat(pick([0x222222,0x9a9a9a])),p.x,12.5+h,p.z,ry);
+      const awn = at(t, k*(38-d/2-3));
+      if (rnd()<.4 && clear(awn,17)) cube(4,.5,w*.8,mat(pick([0x8c2f2f,0x2f5d8c,0x2f7a4f])),awn.x,9,awn.z,ry);
+    }
+  }
+  for (const [t,ok] of [[20,len>70],[len-20,len>70]]) if (ok)   // zebra crossings
+    for (let o=-10;o<=10;o+=4) lay(2,6,paint,at(t,o),.14);
+});
+for (const n in P) add(new THREE.CylinderGeometry(1,1,1,24).toNonIndexed(),asphalt,P[n].x,.02,P[n].z,16,.2,16);
+
+// Sky with clouds
+const dome = new THREE.Mesh(new THREE.SphereGeometry(2000,24,16), new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,toneMapped:false,
+  map:texture(1024,512,(g)=>{
+    const gr = g.createLinearGradient(0,0,0,270);
+    const [top,low] = D.night ? ["#02040c","#0b1026"] : D.rain ? ["#566270","#7d8894"] : ["#3f7fc4","#cfe4f2"];
+    gr.addColorStop(0,top); gr.addColorStop(1,low); g.fillStyle=gr; g.fillRect(0,0,1024,512);
+    for (let i=0;i<(D.night?350:90);i++) {
+      const x=rnd()*1024, y=40+rnd()*180;
+      if (D.night) { g.fillStyle="rgba(255,255,255,.8)"; g.fillRect(x,y,1,1); continue; }
+      for (let j=0;j<12;j++){ g.fillStyle="rgba(255,255,255,.07)"; g.beginPath(); g.ellipse(x+rnd()*50-25,y+rnd()*10-5,10+rnd()*22,4+rnd()*8,0,0,7); g.fill(); }
+    }
+  })}));
+scene.add(dome);
+
+function sign(text, pos, color){
+  const c = document.createElement("canvas"); c.width=512; c.height=96;
+  const g = c.getContext("2d"); g.fillStyle=color; g.fillRect(0,0,512,96); g.strokeStyle="#fff"; g.lineWidth=8; g.strokeRect(6,6,500,84);
+  g.fillStyle="#fff"; g.font="bold 46px Arial"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,256,50,480);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t}));
+  s.scale.set(26,4.9,1); s.position.set(pos.x,17,pos.z); scene.add(s); add(pole,mat(0x777777),pos.x,8,pos.z,1,16,1);
+}
+for (const n in P) {
+  const spot = [[-19,-19],[19,19],[-19,19],[19,-19],[0,-22],[-22,0]].map(([x,z])=>P[n].clone().add(new THREE.Vector3(x,0,z))).find(p=>clear(p,15));
+  sign(n, spot || P[n].clone().add(new THREE.Vector3(-19,0,-19)), n===D.path.at(-1) ? "#b3261e" : D.path.includes(n) ? "#146c3c" : "#1f4e79");
+}
+
+// Vehicles
+function vehicle(kind,color){
+  const g = new THREE.Group(), body = new THREE.MeshPhongMaterial({color,shininess:90});
+  const part = (w,h,d,m,x,y,z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.castShadow=true; g.add(o); };
+  const glass = new THREE.MeshPhongMaterial({color:0x2a3b48,shininess:150});
+  if (kind==="bus") { part(9,9,24,body,0,7,0); part(9.2,3.2,22,glass,0,8.6,0); part(8,3.6,.3,glass,0,8.6,12.1); part(9.3,1,24.2,paint,0,5.4,0); }
+  else if (kind==="auto") { part(5,2.6,7,body,0,2.8,0); part(4.8,2.8,4.5,glass,0,5.2,-.6); part(5.2,.8,5.4,mat(0xf2c200),0,7,-.6); }
+  else { part(6,2.6,12,body,0,2.8,0); part(5.4,2.4,6,glass,0,5.2,-.8); part(5.5,.4,5,body,0,6.5,-.8); }
+  const w = kind==="bus" ? 4.4 : 2.8, l = kind==="bus" ? 8 : kind==="auto" ? 2.6 : 3.8;
+  for (const x of [-w,w]) for (const z of [-l,l]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,1.2,12), mat(0x111111)); t.rotation.z=Math.PI/2; t.position.set(x,1.7,z); g.add(t);
+  }
+  for (const x of [-2,2]) { part(1.2,.8,.3,glow,x,3,kind==="bus"?12.2:kind==="auto"?3.6:6.1); part(1.2,.8,.3,new THREE.MeshBasicMaterial({color:0xc01818}),x,3,kind==="bus"?-12.2:kind==="auto"?-3.6:-6.1); }
+  scene.add(g); return g;
+}
+// Oncoming traffic on the route roads, using the other side of the road
+const traffic = [];
+for (let i=1;i<D.path.length;i++) {
+  const a=P[D.path[i]], b=P[D.path[i-1]], len=a.distanceTo(b), d=b.clone().sub(a).normalize();
+  for (let j=0;j<3;j++) {
+    const kind = pick(["car","car","auto"]), g = vehicle(kind, kind==="auto"?0x1c6b3a:pick([0xdedede,0x2b4c7e,0x9c2b23,0x555a60,0x1a1a1a]));
+    g.rotation.y = Math.atan2(d.x,d.z);
+    traffic.push({g, a:a.clone().addScaledVector(new THREE.Vector3(d.z,0,-d.x),6), d, len, t:len*(j+rnd())/3, v:14+rnd()*14});
+  }
+}
+flush();
+
+const bus = vehicle("bus",0xc62828);
+
+let rain;
+if (D.rain) {
+  const a = []; for (let i=0;i<2500;i++) a.push(Math.random()*200-100, Math.random()*80, Math.random()*200-100);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a,3));
+  rain = new THREE.Points(g, new THREE.PointsMaterial({color:0xcfe6ff,size:.7})); scene.add(rain);
+}
+
+const pts = D.path.map(n => P[n]);
+const dirOf = i => pts[i+1].clone().sub(pts[i]).normalize();
+let leg, done, wait, heading, playing = true, speed = 1, cam = 0;
+function restart(){ leg=0; done=0; wait=1; heading=dirOf(0); }
+restart();
+el("play").onclick = e => { playing=!playing; e.target.textContent = playing?"Pause":"Play"; };
+el("speed").onclick = e => { speed = speed===4?1:speed*2; e.target.textContent = "Speed "+speed+"x"; };
+el("cam").onclick = e => { cam=(cam+1)%3; e.target.textContent = "View: "+["Driver","Behind bus","Sky"][cam]; };
+el("restart").onclick = restart;
+
+let voice = false, spoken = "";
+function say(text){
+  if (!voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = D.words.voice; speechSynthesis.speak(u);
+}
+el("voice").onclick = e => { voice=!voice; e.target.textContent = "Voice: "+(voice?"On":"Off"); spoken=""; if (!voice && window.speechSynthesis) speechSynthesis.cancel(); };
+const fill = (t,v) => t.replace("{}",v);
+const clock = new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05), end = pts.length-1, arrived = leg>=end;
+  if (playing && !arrived) {
+    if (wait>0) wait -= dt*speed;
+    else {
+      done += 45*speed*dt;
+      if (done >= pts[leg].distanceTo(pts[leg+1])) { leg++; done=0; wait=1.2; }
+    }
+  }
+  const i = Math.min(leg, end-1), dir = dirOf(i);
+  heading.lerp(dir, Math.min(1, dt*3*speed)).normalize();
+  const here = leg>=end ? pts[end].clone() : pts[leg].clone().addScaledVector(dir,done);
+  here.addScaledVector(new THREE.Vector3(heading.z,0,-heading.x), 6);   // keep left
+  bus.position.copy(here); bus.rotation.y = Math.atan2(heading.x,heading.z);
+  bus.visible = cam!==0; el("cab").style.display = cam===0 ? "" : "none";
+  const back = [-4,55,140][cam], up = [11,28,260][cam];
+  camera.position.copy(here).addScaledVector(heading,-back).setY(up);
+  camera.lookAt(here.clone().addScaledVector(heading,[90,30,20][cam]).setY([8,6,0][cam]));
+  if (rain) { rain.position.set(here.x, rain.position.y<-20 ? 0 : rain.position.y-50*dt, here.z); }
+
+  const no = D.buses[i], changed = i>0 && D.buses[i-1]!==no;
+  el("bus").textContent = "Bus "+no + (changed && done<60 && leg<end ? "  (changed here)" : "");
+  const message = leg>=end ? fill(D.words.arrived,D.path[end]) : wait>0 ? fill(D.words.at,D.path[leg]) : fill(D.words.next,D.path[leg+1]);
+  el("next").textContent = message;
+  if (voice && message!==spoken && (leg>=end || wait<=0)) { say(message); spoken = message; }
+  const km = D.km.slice(0,leg).reduce((a,b)=>a+b,0) + (leg<end ? D.km[leg]*done/pts[leg].distanceTo(pts[leg+1]) : 0);
+  el("info").textContent = km.toFixed(1)+" of "+D.km.reduce((a,b)=>a+b,0).toFixed(1)+" km | stop "+leg+" of "+end;
+  dome.position.set(here.x,0,here.z);
+  sun.position.set(here.x+180,320,here.z+120); sun.target.position.copy(here);
+  traffic.forEach(c => { if (playing) c.t = (c.t + c.v*speed*dt) % c.len; c.g.position.copy(c.a).addScaledVector(c.d,c.t); });
+  const near = wait>0 || leg>=end ? D.path[leg] : D.path[leg+1], src = D.photos[near];
+  const photo = el("photo"); photo.style.display = src ? "block" : "none";
+  if (src && photo.dataset.stop!==near) { photo.src = src; photo.dataset.stop = near; }
+  renderer.render(scene,camera);
+}
+frame();
+</script>

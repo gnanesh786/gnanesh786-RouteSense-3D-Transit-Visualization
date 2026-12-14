@@ -1,0 +1,53 @@
+stop,safety,x,y
+Northgate,3,-0.12,7.04
+Hebbal Cross,3,1.35,7.06
+University,4,2.61,7.16
+Science City,3,4.38,7.32
+Lake View,2,5.72,7.09
+Wetlands,1,7.02,7.11
+East Gate,4,8.26,7.04
+Hill Road,4,-0.13,6.17
+Library,3,1.54,6.12
+College,3,2.93,5.88
+Museum,2,4.12,6.05
+Lake,1,5.7,6.14
+Boat Club,4,7.17,5.83
+Silk Board,3,8.45,6.07
+Industrial Area,2,0.0,4.67
+Temple,4,1.39,4.64
+Market,3,2.99,4.95
+City Hall,5,4.22,4.72
+Park,2,5.78,4.83
+Riverside,3,7.17,4.94
+IT Corridor,3,8.4,4.77
+West End,3,0.04,3.57
+Station,4,1.25,3.52
+Old Town,4,2.94,3.42
+Central,5,4.0,3.65
+Hospital,5,5.5,3.61
+Mall,5,6.99,3.54
+TechPark,5,8.62,3.48
+Quarry,1,-0.04,2.28
+Bus Depot,3,1.46,2.31
+Clock Tower,5,2.74,2.5
+High Court,5,4.12,2.42
+Stadium,5,5.78,2.24
+Convention Hall,4,6.81,2.29
+Software Park,4,8.52,2.45
+Green Layout,4,-0.12,1.13
+Housing Board,3,1.26,1.18
+Law College,2,2.6,1.28
+Zoo,3,4.37,1.38
+Gandhi Nagar,4,5.7,1.38
+New Layout,3,6.79,1.12
+Electronics City,3,8.61,1.31
+Southwest Colony,5,-0.04,0.18
+Farm Gate,3,1.45,0.13
+Nursery,4,2.71,-0.12
+South Gate,4,4.18,-0.15
+Medical College,4,5.55,0.18
+Lotus Colony,4,6.93,-0.2
+Outer Junction,2,8.2,-0.13
+Airport,5,10.2,8.4
+Cargo Terminal,5,11.4,8.9
+Satellite Town,3,-2.1,0.2

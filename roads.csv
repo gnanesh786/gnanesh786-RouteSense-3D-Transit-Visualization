@@ -1,0 +1,52 @@
+from,to,km,flood
+Majestic,Vidhana Soudha,2.76,0
+Vidhana Soudha,MG Road,2.34,0
+MG Road,Indiranagar,4.81,0
+Indiranagar,Domlur,2.53,0
+Domlur,Marathahalli,8.81,0
+Marathahalli,Whitefield,7.14,0
+Whitefield,ITPL,3.02,0
+Majestic,KR Market,2.2,0
+KR Market,Lalbagh,2.07,0
+Lalbagh,Jayanagar,3.93,0
+Jayanagar,BTM Layout,2.6,0
+BTM Layout,Silk Board,1.78,1
+Silk Board,Electronic City,11.67,1
+Hebbal,Manyata Tech Park,3.78,0
+Manyata Tech Park,Banaswadi,6.48,0
+Banaswadi,Tin Factory,3.45,0
+Tin Factory,KR Puram,4.03,0
+KR Puram,Marathahalli,7.35,0
+Marathahalli,Bellandur,5.07,1
+Bellandur,Silk Board,8.01,1
+Majestic,Malleshwaram,3.82,0
+Malleshwaram,Mekhri Circle,2.49,0
+Mekhri Circle,Hebbal,3.63,0
+Hebbal,Yelahanka,9.38,0
+Yelahanka,Airport,21.01,0
+Peenya,Yeshwanthpur,2.86,0
+Yeshwanthpur,Rajajinagar,5.63,0
+Rajajinagar,Vijayanagar,3.8,0
+Vijayanagar,Nayandahalli,4.81,0
+Nayandahalli,Kengeri,7.05,0
+Banashankari,Jayanagar,6.62,0
+Silk Board,HSR Layout,3.57,1
+HSR Layout,Bellandur,5.07,1
+Shivajinagar,MG Road,1.53,0
+MG Road,Domlur,4.96,0
+Domlur,Koramangala,4.23,0
+Koramangala,Silk Board,2.61,1
+Majestic,Rajajinagar,3.24,0
+Yeshwanthpur,Mekhri Circle,6.4,0
+Mekhri Circle,Shivajinagar,5.08,0
+Shivajinagar,Banaswadi,7.89,0
+Banaswadi,KR Puram,6.29,0
+KR Puram,ITPL,6.47,0
+KR Market,Vijayanagar,5.81,0
+Nayandahalli,Banashankari,4.39,0
+Banashankari,JP Nagar,6.11,0
+JP Nagar,Bannerghatta Road,2.96,0
+Bannerghatta Road,Electronic City,10.93,0
+Lalbagh,Koramangala,6.03,0
+Koramangala,HSR Layout,4.7,0
+HSR Layout,Electronic City,9.77,0

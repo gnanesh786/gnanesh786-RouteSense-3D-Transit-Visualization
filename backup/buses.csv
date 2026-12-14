@@ -1,0 +1,19 @@
+bus,fare,stops
+101,18,Northgate|Hebbal Cross|University|Science City|Lake View|Wetlands|East Gate
+102,15,Hill Road|Library|College|Museum|Lake|Boat Club|Silk Board
+103,15,Industrial Area|Temple|Market|City Hall|Park|Riverside|IT Corridor
+104,20,West End|Station|Old Town|Central|Hospital|Mall|TechPark
+105,15,Quarry|Bus Depot|Clock Tower|High Court|Stadium|Convention Hall|Software Park
+106,15,Green Layout|Housing Board|Law College|Zoo|Gandhi Nagar|New Layout|Electronics City
+107,18,Southwest Colony|Farm Gate|Nursery|South Gate|Medical College|Lotus Colony|Outer Junction
+201,18,Northgate|Hill Road|Industrial Area|West End|Quarry|Green Layout|Southwest Colony
+202,12,Hebbal Cross|Library|Temple|Station|Bus Depot|Housing Board|Farm Gate
+203,15,University|College|Market|Old Town|Clock Tower|Law College|Nursery
+204,20,Science City|Museum|City Hall|Central|High Court|Zoo|South Gate
+205,15,Lake View|Lake|Park|Hospital|Stadium|Gandhi Nagar|Medical College
+206,12,Wetlands|Boat Club|Riverside|Mall|Convention Hall|New Layout|Lotus Colony
+207,18,East Gate|Silk Board|IT Corridor|TechPark|Software Park|Electronics City|Outer Junction
+301,25,Northgate|Library|Market|Central|Stadium|New Layout|Outer Junction
+302,25,Southwest Colony|Housing Board|Clock Tower|Central|Park|Boat Club|East Gate
+500,40,Central|Hospital|Mall|TechPark|East Gate|Airport|Cargo Terminal
+600,22,Station|Quarry|Satellite Town|Southwest Colony
